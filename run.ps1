@@ -35,7 +35,9 @@ $composeFiles = @('-f', 'compose.yaml')
 if ($WithFaro) {
   # 2. Faro's whole system, fresh, and real bookings so Faro itself publishes the events. / El sistema Faro entero, nuevo, y reservas reales para que Faro mismo publique los eventos.
   Push-Location "$FaroDir\deploy\compose"
+  if (-not (Test-Path .env.analytics)) { # reuse it: a new SQL password would not open the existing data volume / reusarlo: una clave nueva de SQL no abriría el volumen de datos existente
   @("SQL_PASSWORD=Aa1-$(New-Secret 16)", "KC_ADMIN_PASSWORD=$(New-Secret 16)", "SERVICE_KEY=$(New-Secret 32)", 'ACCEPT_EULA=Y', 'AI_PROVIDER=Fake', 'RATE_LIMIT_PERMIT=100000') | Set-Content .env.analytics -Encoding ascii
+  }
   Invoke-Native 'Faro up' { docker compose --env-file .env.analytics up -d --build }
   Pop-Location
   for ($i = 0; $i -lt 90; $i++) {
@@ -70,5 +72,5 @@ if ($BreakData) {
   Write-Host 'UC-196 proven: dbt build failed with a broken value and passed again once it was repaired.'
 }
 
-Write-Host "`nDone. Metabase http://localhost:3000 (user $($envFile['METABASE_ADMIN_EMAIL']), password in .env)  Airflow http://localhost:8088  Warehouse localhost:5433"
+Write-Host "`nDone. Metabase http://localhost:3100 (user $($envFile['METABASE_ADMIN_EMAIL']), password in .env)  Airflow http://localhost:8088  Warehouse localhost:5433"
 Write-Host 'Stop and delete the data / Bajar y borrar datos:  ./run.ps1 -Down'

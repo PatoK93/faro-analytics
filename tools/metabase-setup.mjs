@@ -1,7 +1,7 @@
 // Creates the Metabase dashboard with no manual steps (UC-197) and proves its two questions return rows (NFR-103). Safe to run twice.
 // Crea el tablero de Metabase sin pasos manuales (UC-197) y prueba que sus dos preguntas devuelven filas (NFR-103). Se puede correr dos veces.
 // Usage / Uso: METABASE_ADMIN_EMAIL=... METABASE_ADMIN_PASSWORD=... WAREHOUSE_PASSWORD=... node tools/metabase-setup.mjs
-const MB = process.env.METABASE_URL ?? 'http://localhost:3000';
+const MB = process.env.METABASE_URL ?? 'http://localhost:3100';
 const email = process.env.METABASE_ADMIN_EMAIL ?? 'admin@faro.example';
 const password = process.env.METABASE_ADMIN_PASSWORD;
 const warehousePassword = process.env.WAREHOUSE_PASSWORD;

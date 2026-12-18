@@ -25,18 +25,19 @@ const at = (d, h) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let created = 0, confirmed = 0, cancelled = 0;
-for (let i = 0; i < count; i++) {
-  const space = spaces[i % spaces.length];
-  const day = new Date(Date.now() + (2 + Math.floor(i / spaces.length) + (i % 7)) * 86400000);
-  const hour = 10 + (i % 6);
-  const res = await fetch(`${base}/bookings`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `analytics-${Date.now()}-${i}` }, body: JSON.stringify({ memberId: member, spaceId: space.id, start: at(day, hour), end: at(day, hour + 1) }) });
-  if (res.status !== 201) continue; // slot taken (409) or rule (422): fine for sample data / franja ocupada o regla: está bien para datos de ejemplo
+// Random slots in the next 50 days; 409 (slot taken) and 422 (rule) are skipped and retried with another slot. / Franjas al azar en los próximos 50 días; 409 y 422 se saltean y se reintenta con otra.
+for (let attempt = 0; attempt < count * 6 && created < count; attempt++) {
+  const space = spaces[Math.floor(Math.random() * spaces.length)];
+  const day = new Date(Date.now() + (2 + Math.floor(Math.random() * 48)) * 86400000);
+  const hour = 10 + Math.floor(Math.random() * 6);
+  const res = await fetch(`${base}/bookings`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `analytics-${Date.now()}-${attempt}` }, body: JSON.stringify({ memberId: member, spaceId: space.id, start: at(day, hour), end: at(day, hour + 1) }) });
+  if (res.status !== 201) continue;
   created++;
   const id = (await res.json()).id;
   if ((await fetch(`${base}/bookings/${id}/confirm`, { method: 'POST', headers })).status === 202) confirmed++;
-  if (i % 5 === 4) { // every fifth one is cancelled after the payment answered / una de cada cinco se cancela después de que el pago respondió
+  if (created % 5 === 0) { // every fifth created one is cancelled after the payment answered / una de cada cinco creadas se cancela después de que el pago respondió
     await sleep(1500);
-    const r = await fetch(`${base}/bookings/${id}/cancel`, { method: 'POST', headers, body: JSON.stringify({ reason: 'Sample cancellation' }) });
+    const r = await fetch(`${base}/bookings/${id}/cancel`, { method: 'POST', headers, body: JSON.stringify({ reason: "Sample cancellation" }) });
     if (r.ok) cancelled++;
   }
 }

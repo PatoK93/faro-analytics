@@ -28,7 +28,7 @@ Needs Docker and Node 24 (only for the two small scripts in `tools/`). It create
 
 | What / Qué | Where / Dónde |
 |---|---|
-| Metabase (dashboard "Faro: occupancy and revenue") | http://localhost:3000 |
+| Metabase (dashboard "Faro: occupancy and revenue") | http://localhost:3100 |
 | Airflow (DAG `faro_analytics`, paused; `run.ps1` runs it with `airflow dags test`) | http://localhost:8088 |
 | Warehouse (PostgreSQL, db `faro_dw`, user `faro`) | localhost:5433 |
 
