@@ -11,6 +11,10 @@ x-pipeline-env: &pipeline-env
   SERVICEBUS_CONNECTION_STRING: ${SERVICEBUS_CONNECTION_STRING:-}
   DBT_TARGET_PATH: /tmp/dbt-target
   DBT_LOG_PATH: /tmp/dbt-logs
+  # The repo is mounted into the container as another user on Linux runners: write caches elsewhere. / El repo se monta como otro usuario en runners Linux: escribir cachés en otro lado.
+  RUFF_CACHE_DIR: /tmp/ruff-cache
+  PYTEST_ADDOPTS: -p no:cacheprovider
+  PYTHONDONTWRITEBYTECODE: "1"
 
 services:
   warehouse:
