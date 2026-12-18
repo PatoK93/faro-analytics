@@ -48,3 +48,8 @@ CI (`.github/workflows/ci.yml`) runs the same two commands plus `sqlfluff`. / CI
 - `docs/data-contract.yaml`: the event contract (producer: Faro). / El contrato del evento (productor: Faro).
 
 Pinned versions (2026-12-18): Airflow 3.4.1, dbt-core 1.12.8 + dbt-postgres 1.11.0, PostgreSQL 19, Metabase v0.66.1.2, azure-servicebus 7.15.0. / Versiones fijadas.
+
+## Security / Seguridad
+
+**EN:** Synthetic data only, for local development: ports are bound to `127.0.0.1`, passwords are random per machine in `.env` (git-ignored, never committed; a gitleaks scan of the files and of the history found nothing), the events carry no personal data (NFR-100). `tools/generate-bookings.mjs` uses the demo user of Faro's dev Keycloak realm, whose password is already public in the Faro repository. Not hardened for production: no TLS, Airflow with all-admins auth, Metabase with a dev admin.
+**ES:** Solo datos sintéticos, para desarrollo local: los puertos escuchan en `127.0.0.1`, las contraseñas son al azar por máquina en `.env` (ignorado por git; un escaneo con gitleaks de los archivos y del historial no encontró nada) y los eventos no llevan datos personales. El usuario de demo de `generate-bookings.mjs` es el del realm de desarrollo de Faro, cuya clave ya es pública en el repo de Faro. Sin endurecer para producción.
