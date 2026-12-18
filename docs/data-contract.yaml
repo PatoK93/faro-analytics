@@ -1,0 +1,29 @@
+# Data contract of the Faro -> faro-analytics event (UC-192). Producer: Faro (Faro.Bookings.Contracts.BookingStatusChanged). Consumer: faro-analytics.
+# Contrato de datos del evento Faro -> faro-analytics (UC-192). Productor: Faro. Consumidor: faro-analytics.
+queue: analytics.events
+message:
+  type: BookingStatusChanged
+  version: 1                      # a breaking change makes version 2; this loader dead-letters what it does not know / un cambio incompatible crea la versión 2; este cargador manda a dead-letter lo que no conoce
+  envelope: [messageId, type, version, tenantId, correlationId, payload, sentAt, traceParent]
+  delivery: at-least-once         # messageId is the idempotency key / messageId es la clave de idempotencia
+  personal_data: none             # ids and catalog names only (NFR-100) / solo ids y nombres del catálogo
+payload:
+  tenantId: {type: uuid}
+  bookingId: {type: uuid}
+  memberId: {type: uuid, note: "pseudonymous id, no name or email / id seudónimo, sin nombre ni correo"}
+  locationId: {type: uuid}
+  locationName: {type: string}
+  spaceId: {type: uuid}
+  spaceName: {type: string}
+  spaceType: {type: string, values: [FlexDesk, DedicatedDesk, PrivateOffice, MeetingRoom, PhoneBooth]}
+  status: {type: string, values: [Confirmed, CheckedIn, Cancelled, Expired, NoShow]}
+  startsAt: {type: timestamptz, tz: UTC}
+  endsAt: {type: timestamptz, tz: UTC, rule: "> startsAt"}
+  attendees: {type: int}
+  net: {type: decimal, min: 0}
+  vat: {type: decimal, min: 0}
+  total: {type: decimal, min: 0, rule: "= net + vat (1 cent tolerance)"}
+  currency: {type: string, values: [Ars, Usd]}
+  refundAmount: {type: decimal, min: 0, rule: "<= total; > 0 only on a Cancelled booking that was paid"}
+  occurredAt: {type: timestamptz, tz: UTC, note: "when Faro changed the status / cuando Faro cambió el estado"}
+freshness: {warn_after_minutes: 60, note: "the DAG runs every 15 minutes / el DAG corre cada 15 minutos"}

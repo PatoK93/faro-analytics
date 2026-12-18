@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Bronze layer: events as they arrived from analytics.events. / Capa bronce: eventos tal como llegaron de analytics.events."
+    schema: raw
+    tables:
+      - name: booking_events
+        loaded_at_field: loaded_at
+        columns:
+          - name: message_id
+            description: "Service Bus message id; idempotency key of the load. / Id del mensaje; clave de idempotencia de la carga."
+            data_tests: [unique, not_null]
+          - name: payload
+            description: "BookingStatusChanged v1 as JSON (docs/data-contract.yaml). / BookingStatusChanged v1 en JSON."
+            data_tests: [not_null]

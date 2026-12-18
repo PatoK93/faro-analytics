@@ -1,0 +1,9 @@
+# Joins the Faro stack's network so Airflow can read analytics.events from its Service Bus emulator (used by run.ps1 -WithFaro).
+# Se une a la red del stack de Faro para que Airflow lea analytics.events de su emulador de Service Bus (lo usa run.ps1 -WithFaro).
+services:
+  airflow:
+    networks: [default, faro]
+networks:
+  faro:
+    external: true
+    name: ${FARO_NETWORK:-faro_default}

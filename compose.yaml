@@ -1,0 +1,93 @@
+# faro-analytics: warehouse (PostgreSQL), Airflow and Metabase, free and local. Up / Levantar: ./run.ps1  ·  Down / Bajar: docker compose down -v
+# faro-analytics: almacén (PostgreSQL), Airflow y Metabase, gratis y locales. Dev mode only: no TLS, no hardening. / Solo desarrollo: sin TLS ni endurecimiento.
+name: faro-analytics
+
+x-pipeline-env: &pipeline-env
+  WAREHOUSE_HOST: warehouse
+  WAREHOUSE_USER: faro
+  WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:?set WAREHOUSE_PASSWORD in .env}
+  WAREHOUSE_DSN: postgresql://faro:${WAREHOUSE_PASSWORD}@warehouse:5432/faro_dw
+  EVENTS_SOURCE: ${EVENTS_SOURCE:-fixtures}
+  SERVICEBUS_CONNECTION_STRING: ${SERVICEBUS_CONNECTION_STRING:-}
+  DBT_TARGET_PATH: /tmp/dbt-target
+  DBT_LOG_PATH: /tmp/dbt-logs
+
+services:
+  warehouse:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: faro
+      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:?set WAREHOUSE_PASSWORD in .env}
+      POSTGRES_DB: faro_dw
+    volumes:
+      - ./warehouse/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U faro -d faro_dw"]
+      interval: 3s
+      retries: 30
+
+  airflow:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: airflow
+    image: faro-analytics-airflow:dev
+    command: standalone
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    environment:
+      <<: *pipeline-env
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./src:/opt/faro/src:ro
+      - ./dbt:/opt/faro/dbt:ro
+      - ./fixtures:/opt/faro/fixtures:ro
+    ports:
+      - "8088:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/api/v2/monitor/health"]
+      interval: 5s
+      retries: 60
+
+  metabase:
+    image: metabase/metabase:v0.66.1.2
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: "5432"
+      MB_DB_USER: faro
+      MB_DB_PASS: ${WAREHOUSE_PASSWORD}
+      MB_DB_HOST: warehouse
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:3000/api/health"]
+      interval: 5s
+      retries: 60
+
+  # Ruff, sqlfluff, pytest and dbt, only inside a container (no Python on the PC): docker compose run --rm tools <command>
+  # Ruff, sqlfluff, pytest y dbt, solo dentro de un contenedor (sin Python en la PC).
+  tools:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: tools
+    image: faro-analytics-tools:dev
+    working_dir: /opt/faro
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    environment:
+      <<: *pipeline-env
+    volumes:
+      - .:/opt/faro

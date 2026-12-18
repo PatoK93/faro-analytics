@@ -1,0 +1,15 @@
+name: faro_analytics
+version: "0.24.0"
+config-version: 2
+profile: faro_analytics
+
+# Medallion architecture (UC-194): bronze = raw.booking_events (loaded by Airflow), silver = cleaned and typed, gold = dimensional model and marts.
+# Arquitectura medallion (UC-194): bronce = raw.booking_events (lo carga Airflow), plata = limpio y tipado, oro = modelo dimensional y marts.
+models:
+  faro_analytics:
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table

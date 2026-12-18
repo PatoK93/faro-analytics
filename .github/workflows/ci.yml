@@ -1,0 +1,30 @@
+# CI of faro-analytics (UC-198, NFR-104): lint and unit tests of Python and SQL, then dbt build (models and data-quality tests) on the sample events.
+# Python runs only inside the project's container, the same one used locally. / Python corre solo dentro del contenedor del proyecto, el mismo que se usa en local.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Secrets for this run only / Secretos solo para esta corrida
+        run: echo "WAREHOUSE_PASSWORD=Aa1-$(openssl rand -hex 12)" > .env
+      - name: Lint and unit tests / Lint y tests unitarios
+        run: |
+          docker compose --profile tools run --rm tools bash -c '
+            ruff check . && ruff format --check . && python -m pytest -q &&
+            /home/airflow/dbt-venv/bin/sqlfluff lint dbt/models dbt/tests'
+      - name: Load the sample events and dbt build / Cargar eventos de ejemplo y dbt build
+        run: |
+          docker compose --profile tools run --rm tools bash -c '
+            python -m faro_analytics.cli load-fixtures &&
+            /home/airflow/dbt-venv/bin/dbt build --project-dir dbt --profiles-dir dbt'
+      - name: Down / Bajar
+        if: always()
+        run: docker compose --profile tools down -v
